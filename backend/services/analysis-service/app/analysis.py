@@ -27,7 +27,15 @@ class MoveAnalysis:
 
 
 async def init_engine(app):
-    """Open one Stockfish process for the lifetime of the service."""
+    """Open one Stockfish process for the lifetime of the service.
+    
+    Args:
+        app (Any): The FastAPI application instance.
+
+    Returns:
+        None: This function does not return anything.
+        
+    """
     transport, engine = await chess.engine.popen_uci(STOCKFISH_PATH)
     app.state.engine_transport = transport
     app.state.engine = engine
@@ -35,13 +43,31 @@ async def init_engine(app):
 
 
 async def close_engine(app):
+    """Close the Stockfish engine.
+    
+    Args:
+        app (Any): The FastAPI application instance.
+
+    Returns:
+        None: This function does not return anything.
+        
+    """
     engine = getattr(app.state, "engine", None)
     if engine is not None:
         await engine.quit()
 
 
 def _classify(centipawn_loss: int, is_best: bool) -> str:
-    """Standard centipawn-loss buckets. is_best wins over thresholds."""
+    """Standard centipawn-loss buckets. is_best wins over thresholds.
+    
+    Args:
+        centipawn_loss (int): The centipawn loss of the move.
+        is_best (bool): True if the move is the best move according to the engine.
+
+    Returns:
+        str: The classification bucket (e.g., 'best', 'excellent', 'blunder').
+        
+    """
     if is_best:
         return "best"
     if centipawn_loss < 20:
@@ -56,7 +82,16 @@ def _classify(centipawn_loss: int, is_best: bool) -> str:
 
 
 def _score_cp(info: dict, color: chess.Color) -> int:
-    """Centipawn score from the given color's POV, with mate normalized to MATE_SCORE."""
+    """Centipawn score from the given color's POV, with mate normalized to MATE_SCORE.
+    
+    Args:
+        info (dict): The engine analysis info dictionary.
+        color (chess.Color): The player color to get the score from.
+
+    Returns:
+        int: The normalized centipawn score.
+        
+    """
     return info["score"].pov(color).score(mate_score=MATE_SCORE)
 
 
@@ -66,12 +101,17 @@ async def analyze_game(
     moves: list[dict],
     depth: int = ANALYSIS_DEPTH,
 ) -> list[dict]:
-    """
-    Replay a game's UCI move list and score each ply with Stockfish.
+    """Replay a game's UCI move list and score each ply with Stockfish.
+    
+    Args:
+        engine (chess.engine.UciProtocol): The Stockfish engine protocol.
+        lock (asyncio.Lock): The lock for engine access.
+        moves (list[dict]): The list of moves from the database.
+        depth (int): The depth of analysis. Defaults to ANALYSIS_DEPTH.
 
-    `moves` is the list stored in Mongo by game-service: each item has
-    `move_number`, `player_id`, `uci`, `fen` (position AFTER the move),
-    and `timestamp`. We rebuild positions from the standard start.
+    Returns:
+        list[dict]: A list of analyzed moves as dictionaries.
+        
     """
     board = chess.Board()
     limit = chess.engine.Limit(depth=depth)
@@ -124,7 +164,15 @@ async def analyze_game(
 
 
 def summarize(analyzed_moves: list[dict]) -> dict:
-    """Per-color counts of each classification + average centipawn loss."""
+    """Per-color counts of each classification + average centipawn loss.
+    
+    Args:
+        analyzed_moves (list[dict]): The list of moves with classification results.
+
+    Returns:
+        dict: A summary dictionary with counts and averages for both colors.
+        
+    """
     buckets = ("best", "excellent", "good", "inaccuracy", "mistake", "blunder")
     summary = {
         "white": {b: 0 for b in buckets} | {"avg_centipawn_loss": 0.0, "moves": 0},

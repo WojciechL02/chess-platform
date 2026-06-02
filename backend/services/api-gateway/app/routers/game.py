@@ -17,6 +17,16 @@ router = APIRouter(prefix="/game", tags=["game"])
 
 @router.websocket("/{game_id}")
 async def join_match(websocket: WebSocket, game_id: str):
+    """Handle WebSocket connection for a specific game, proxying to the game service.
+
+    Args:
+        websocket (WebSocket): The incoming WebSocket connection.
+        game_id (str): The ID of the game to join.
+
+    Returns:
+        None: This function does not return anything.
+
+    """
     # Extract token from gateway request
     token = websocket.query_params.get("token")
     if not token:
@@ -30,6 +40,14 @@ async def join_match(websocket: WebSocket, game_id: str):
     try:
         async with websockets.connect(ws_url) as ws_to_game:
             async def forward_from_client():
+                """Forward messages from the client to the game service.
+
+                Args:
+
+                Returns:
+                    None: This function does not return anything.
+
+                """
                 try:
                     while True:
                         data = await websocket.receive_text()
@@ -38,6 +56,14 @@ async def join_match(websocket: WebSocket, game_id: str):
                     pass
 
             async def forward_from_game_service():
+                """Forward messages from the game service to the client.
+
+                Args:
+
+                Returns:
+                    None: This function does not return anything.
+
+                """
                 try:
                     while True:
                         response = await ws_to_game.recv()

@@ -26,5 +26,11 @@ async_session_maker =  async_sessionmaker(
 )
 
 async def get_async_session():
+    """Dependency to get an asynchronous database session.
+
+    Returns:
+        AsyncGenerator: The asynchronous session generator.
+
+    """
     async with async_session_maker() as session:
         yield session

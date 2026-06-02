@@ -17,6 +17,15 @@ router = APIRouter(prefix="/match", tags=["matchmaking"])
 
 @router.websocket("/join")
 async def join_match(websocket: WebSocket):
+    """Handle WebSocket connection for joining matchmaking.
+
+    Args:
+        websocket (WebSocket): The incoming WebSocket connection.
+
+    Returns:
+        None: This function does not return anything.
+
+    """
     # Extract token from gateway request
     token = websocket.query_params.get("token")
     if not token:

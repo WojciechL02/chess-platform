@@ -13,6 +13,15 @@ from common.models.game import Game, GameFormat, GAME_FORMATS
 
 
 async def matchmaking_worker(app):
+    """Background worker that continuously checks for potential matches in different game formats.
+
+    Args:
+        app (FastAPI): The FastAPI application instance.
+
+    Returns:
+        None: No return value.
+
+    """
     while True:
         for format_name in GAME_FORMATS.keys():
             queue_name = f"mm_{format_name}_queue"
@@ -44,6 +53,16 @@ async def matchmaking_worker(app):
 
 
 async def find_match(app, players):
+    """Finds a suitable match between players in the queue based on ELO and waiting time.
+
+    Args:
+        app (FastAPI): The FastAPI application instance.
+        players (list): A list of players and their ELO ratings.
+
+    Returns:
+        Optional[tuple[str, str]]: A tuple containing the white and black player IDs if a match is found, None otherwise.
+
+    """
     for i, (player_id, player_elo) in enumerate(players):
         player_data = await app.state.redis.hgetall(f"user:{player_id}")
         joined_at = float(player_data.get("joined_at", 0))
@@ -66,6 +85,19 @@ async def find_match(app, players):
 
 
 async def create_game_in_database(game_id: str, format_name: str, white_id: str, black_id: str, session: AsyncSession):
+    """Creates a new game record in the database.
+
+    Args:
+        game_id (str): The unique ID of the game.
+        format_name (str): The game format (e.g., "blitz").
+        white_id (str): The ID of the player playing white.
+        black_id (str): The ID of the player playing black.
+        session (AsyncSession): The database session.
+
+    Returns:
+        None: No return value.
+
+    """
     new_game = Game(
         id=game_id,
         format=GameFormat(format_name),

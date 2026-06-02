@@ -8,6 +8,15 @@ from app.rate_limit import init_redis, close_redis, rate_limiter
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    """Lifespan context manager for the FastAPI application.
+
+    Args:
+        app (FastAPI): The FastAPI application instance.
+
+    Returns:
+        AsyncIterator: An asynchronous iterator for the lifespan context.
+
+    """
     # startup
     await init_redis(app)
     yield
@@ -27,6 +36,16 @@ app.add_middleware(
 
 @app.middleware("http")
 async def add_middlewares(request: Request, call_next):
+    """Middleware to handle rate limiting and global exception handling.
+
+    Args:
+        request (Request): The incoming HTTP request.
+        call_next (Callable): The next middleware or route handler in the chain.
+
+    Returns:
+        Response: The HTTP response.
+
+    """
     if not request.url.path.startswith("/auth"):
         await rate_limiter(request)
 
@@ -47,4 +66,12 @@ app.include_router(analysis.router)
 
 @app.get("/health")
 async def health():
+    """Health check endpoint to verify the service status.
+
+    Args:
+
+    Returns:
+        dict: A dictionary containing the status.
+
+    """
     return {"status": "ok"}

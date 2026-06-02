@@ -40,14 +40,35 @@ async_session_maker =  async_sessionmaker(
 
 
 async def create_db_and_tables():
+    """Creates the database tables based on the metadata.
+
+    Returns:
+        None: No return value.
+
+    """
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
 
 
 async def get_async_session():
+    """Dependency to get an asynchronous database session.
+
+    Returns:
+        AsyncGenerator: The asynchronous session generator.
+
+    """
     async with async_session_maker() as session:
         yield session
 
 
 async def get_user_db(session: AsyncSession = Depends(get_async_session)):
+    """Dependency to get the user database adapter.
+
+    Args:
+        session (AsyncSession): The asynchronous database session.
+
+    Returns:
+        AsyncGenerator: The user database adapter generator.
+
+    """
     yield SQLAlchemyUserDatabase(session, User)
