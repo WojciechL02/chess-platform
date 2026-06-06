@@ -22,7 +22,6 @@ Chess Platform is a full-stack, microservice-based application that lets users r
 
 ![Architecture Diagram](assets/architecture.png)
 
-[📄 Download PDF Version](assets/architecture.pdf)
 
 **Routing.** A regional external HTTPS load balancer fans incoming requests out to the right Cloud Run service based on URL prefix:
 
@@ -168,6 +167,7 @@ source terraform/.env   # exports GCP_PROJECT_ID, GCP_REGION, TF_VAR_*
 # Provision Cloud Run services + load balancer
 cd terraform
 terraform init
+terraform plan
 terraform apply
 ```
 
