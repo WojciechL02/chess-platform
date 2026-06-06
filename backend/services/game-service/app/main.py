@@ -16,8 +16,14 @@ from .handlers import EVENT_HANDLERS, ensure_game_state_exists, process_timeouts
 
 
 async def timeout_worker(app: FastAPI):
-    """
-    Background task that periodically checks for timed-out games.
+    """Background task that periodically checks for timed-out games.
+    
+    Args:
+        app (FastAPI): The FastAPI application instance.
+
+    Returns:
+        None: This function does not return anything.
+        
     """
     while True:
         try:
@@ -32,6 +38,15 @@ async def timeout_worker(app: FastAPI):
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    """Lifespan context manager for the FastAPI application.
+    
+    Args:
+        app (FastAPI): The FastAPI application instance.
+
+    Returns:
+        AsyncIterator: The async iterator for the context manager.
+        
+    """
     # startup
     await init_redis(app)
     await init_mongo(app)
@@ -62,11 +77,27 @@ app.add_middleware(
 
 @app.get("/health")
 async def health():
+    """Health check endpoint.
+    
+    Returns:
+        dict: A dictionary indicating the status of the service.
+        
+    """
     return {"status": "ok"}
 
 
 @app.websocket("/game/{game_id}")
 async def handle_game(websocket: WebSocket, game_id: str):
+    """Handles the WebSocket connection for a specific game.
+    
+    Args:
+        websocket (WebSocket): The WebSocket connection instance.
+        game_id (str): The unique identifier of the game.
+
+    Returns:
+        None: This function does not return anything.
+        
+    """
     user = await authenticate_websocket(websocket)
     if not user:
         return
@@ -93,6 +124,12 @@ async def handle_game(websocket: WebSocket, game_id: str):
     await pubsub.subscribe(f"game:{game_id}")
 
     async def ws_receiver():
+        """Handles incoming messages from the WebSocket client.
+        
+        Returns:
+            None: This function does not return anything.
+            
+        """
         try:
             while True:
                 msg = await websocket.receive_text()
@@ -107,6 +144,12 @@ async def handle_game(websocket: WebSocket, game_id: str):
             pass
 
     async def pubsub_receiver():
+        """Handles incoming messages from the Redis pubsub channel.
+        
+        Returns:
+            None: This function does not return anything.
+            
+        """
         try:
             while True:
                 async for msg in pubsub.listen():

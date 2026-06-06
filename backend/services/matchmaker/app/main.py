@@ -22,6 +22,17 @@ USERS_SERVICE_URL = os.getenv("USERS_SERVICE_URL", "http://users-service:8000")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    """Lifespan context manager for the FastAPI application.
+
+    Handles startup and shutdown events, including Redis initialization and starting workers.
+
+    Args:
+        app (FastAPI): The FastAPI application instance.
+
+    Returns:
+        AsyncGenerator: The lifespan generator.
+
+    """
     # startup
     await init_redis(app)
     asyncio.create_task(listen_for_matches(app))
@@ -43,6 +54,12 @@ app.add_middleware(
 
 @app.get("/health")
 async def health():
+    """Health check endpoint.
+
+    Returns:
+        dict: A dictionary containing the status.
+
+    """
     return {"status": "ok"}
 
 
@@ -51,6 +68,15 @@ connections = {}
 
 @app.websocket("/match/join")
 async def join_queue(websocket: WebSocket):
+    """WebSocket endpoint for users to join the matchmaking queue.
+
+    Args:
+        websocket (WebSocket): The WebSocket connection.
+
+    Returns:
+        None: No return value.
+
+    """
     user = await authenticate_websocket(websocket)
     if not user:
         return
@@ -102,6 +128,15 @@ async def join_queue(websocket: WebSocket):
 
 
 async def listen_for_matches(app):
+    """Listens for match events from Redis pubsub and notifies connected players.
+
+    Args:
+        app (FastAPI): The FastAPI application instance.
+
+    Returns:
+        None: No return value.
+
+    """
     pubsub = app.state.redis.pubsub()
     await pubsub.subscribe("matches")
 
@@ -118,6 +153,16 @@ async def listen_for_matches(app):
 
 
 async def send_match_info(player_id, event):
+    """Sends match information to a specific player via their WebSocket connection.
+
+    Args:
+        player_id (str): The ID of the player to notify.
+        event (dict): The match event data.
+
+    Returns:
+        None: No return value.
+
+    """
     ws = connections.get(player_id)
     try:
         await ws.send_text(json.dumps(event))

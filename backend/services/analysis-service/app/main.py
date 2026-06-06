@@ -8,6 +8,15 @@ from .analysis import init_engine, close_engine, analyze_game, summarize
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    """Lifespan context manager for the FastAPI application.
+    
+    Args:
+        app (FastAPI): The FastAPI application instance.
+
+    Returns:
+        AsyncIterator: The async iterator for the context manager.
+        
+    """
     await init_mongo(app)
     await init_engine(app)
     yield
@@ -20,9 +29,15 @@ app = FastAPI(title="Analysis Service", lifespan=lifespan)
 
 @app.get("/analysis/{game_id}")
 async def get_analysis(game_id: str, force: bool = False):
-    """
-    Return cached analysis for a finished game, computing it if absent.
-    Pass `?force=true` to recompute and overwrite the cache.
+    """Return cached analysis for a finished game, computing it if absent.
+    
+    Args:
+        game_id (str): The unique identifier of the game.
+        force (bool): Whether to force recomputation of analysis. Defaults to False.
+
+    Returns:
+        dict: The analyzed game payload.
+        
     """
     db = app.state.mongo["chess_db"]
     cache = db["analyses"]
@@ -60,4 +75,10 @@ async def get_analysis(game_id: str, force: bool = False):
 
 @app.get("/health")
 async def health():
+    """Health check endpoint.
+    
+    Returns:
+        dict: A dictionary indicating the status of the service.
+        
+    """
     return {"status": "ok"}

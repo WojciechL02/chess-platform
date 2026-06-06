@@ -16,6 +16,17 @@ router = APIRouter(prefix="/players", tags=["players"])
 
 @router.get("/leaderboard", response_model=list[UserPublic])
 async def leaderboard(limit = 10, session = Depends(get_async_session), user: User = Depends(current_active_user)):
+    """Retrieves the top players based on their ELO rating.
+
+    Args:
+        limit (int): The number of players to retrieve. Defaults to 10.
+        session (AsyncSession): The database session.
+        user (User): The currently active user.
+
+    Returns:
+        list[UserPublic]: A list of top players.
+
+    """
     result = await session.execute(
         select(User).order_by(desc(User.elo_rating)).limit(limit)
     )
@@ -23,6 +34,16 @@ async def leaderboard(limit = 10, session = Depends(get_async_session), user: Us
 
 @router.get("/history", response_model=list[GameHistory])
 async def history(session = Depends(get_async_session), user: User = Depends(current_active_user)):
+    """Retrieves the recent game history for the current user.
+
+    Args:
+        session (AsyncSession): The database session.
+        user (User): The currently active user.
+
+    Returns:
+        list[GameHistory]: A list of recent games.
+
+    """
     WhiteUser = aliased(User)
     BlackUser = aliased(User)
     
@@ -50,6 +71,16 @@ async def history(session = Depends(get_async_session), user: User = Depends(cur
 
 @router.get("/rating-history", response_model=list[RatingHistoryRead])
 async def rating_history(session = Depends(get_async_session), user: User = Depends(current_active_user)):
+    """Retrieves the ELO rating history for the current user.
+
+    Args:
+        session (AsyncSession): The database session.
+        user (User): The currently active user.
+
+    Returns:
+        list[RatingHistoryRead]: A list of rating history entries.
+
+    """
     result = await session.execute(
         select(RatingHistory.rating, RatingHistory.created_at)
         .where(RatingHistory.user_id == user.id)
@@ -59,6 +90,16 @@ async def rating_history(session = Depends(get_async_session), user: User = Depe
 
 @router.get("/win-ratios", response_model=list[WinRatio])
 async def win_ratios(session = Depends(get_async_session), user: User = Depends(current_active_user)):
+    """Calculates win ratios for different game formats for the current user.
+
+    Args:
+        session (AsyncSession): The database session.
+        user (User): The currently active user.
+
+    Returns:
+        list[WinRatio]: A list of win ratios per format.
+
+    """
     from sqlalchemy import func
     
     # Simple aggregation for win ratios

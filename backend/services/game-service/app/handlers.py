@@ -17,9 +17,20 @@ GAME_TIMEOUTS_KEY = "game_timeouts"
 
 
 async def update_timeout_index(redis: Redis, game_id: str, turn: str, white_time: float, black_time: float, white_id: str, black_id: str):
-    """
-    Calculates the absolute timestamp when the current player will time out
-    and updates the Redis Sorted Set.
+    """Calculates the absolute timestamp when the current player will time out and updates the Redis Sorted Set.
+    
+    Args:
+        redis (Redis): The Redis client.
+        game_id (str): The unique identifier of the game.
+        turn (str): The ID of the player whose turn it is.
+        white_time (float): Remaining time for the white player.
+        black_time (float): Remaining time for the black player.
+        white_id (str): ID of the white player.
+        black_id (str): ID of the black player.
+
+    Returns:
+        None: This function does not return anything.
+        
     """
     now = datetime.now(UTC).timestamp()
     remaining_time = white_time if turn == white_id else black_time
@@ -28,8 +39,18 @@ async def update_timeout_index(redis: Redis, game_id: str, turn: str, white_time
 
 
 async def save_to_document_store(mongo: AsyncMongoClient, game_id: str, moves: list, final_fen: str, winner_id: str):
-    """
-    Dumps the entire game history to the document store.
+    """Dumps the entire game history to the document store.
+    
+    Args:
+        mongo (AsyncMongoClient): The MongoDB client.
+        game_id (str): The unique identifier of the game.
+        moves (list): The list of moves made during the game.
+        final_fen (str): The final FEN string of the game.
+        winner_id (str): The ID of the winner, if any.
+
+    Returns:
+        str: The ID of the inserted document.
+        
     """
     db = mongo["chess_db"]
     games = db["games"]
@@ -45,6 +66,16 @@ async def save_to_document_store(mongo: AsyncMongoClient, game_id: str, moves: l
 
 
 async def ensure_game_state_exists(redis: Redis, game_id: str):
+    """Ensures that the game state exists in Redis, initializing it if necessary.
+    
+    Args:
+        redis (Redis): The Redis client.
+        game_id (str): The unique identifier of the game.
+
+    Returns:
+        None: This function does not return anything.
+        
+    """
     game_key = f"game_state_{game_id}"
     moves_key = f"game_moves_{game_id}"
 
@@ -84,6 +115,16 @@ async def ensure_game_state_exists(redis: Redis, game_id: str):
 
 
 async def get_game_from_db(game_id: str, session: AsyncSession):
+    """Fetches a game record from the database.
+    
+    Args:
+        game_id (str): The unique identifier of the game.
+        session (AsyncSession): The database session.
+
+    Returns:
+        Game: The game model instance.
+        
+    """
     result = await session.execute(select(Game).where(Game.id == game_id))
     game = result.scalar_one_or_none()
 
@@ -93,6 +134,17 @@ async def get_game_from_db(game_id: str, session: AsyncSession):
 
 
 async def update_elo(session: AsyncSession, game: Game, winner_id: str | None):
+    """Updates ELO ratings for both players after a game finishes.
+    
+    Args:
+        session (AsyncSession): The database session.
+        game (Game): The game model instance.
+        winner_id (str | None): The ID of the winner, or None for a draw.
+
+    Returns:
+        None: This function does not return anything.
+        
+    """
     # Fetch current ratings
     white_res = await session.execute(select(User).where(User.id == game.white_id))
     white = white_res.scalar_one()
@@ -122,9 +174,19 @@ async def update_elo(session: AsyncSession, game: Game, winner_id: str | None):
 
 
 async def finalize_game(redis: Redis, mongo: AsyncMongoClient, game_id: str, status: GameStatus, fen: str, winner_id: str | None = None):
-    """
-    Finalizes the game by saving the history to the document store
-    and updating the relational database status.
+    """Finalizes the game by saving the history to the document store and updating the relational database status.
+    
+    Args:
+        redis (Redis): The Redis client.
+        mongo (AsyncMongoClient): The MongoDB client.
+        game_id (str): The unique identifier of the game.
+        status (GameStatus): The final status of the game.
+        fen (str): The final FEN string.
+        winner_id (str | None): The ID of the winner, or None for a draw.
+
+    Returns:
+        None: This function does not return anything.
+        
     """
     moves_key = f"game_moves_{game_id}"
     game_key = f"game_state_{game_id}"
@@ -169,11 +231,15 @@ async def finalize_game(redis: Redis, mongo: AsyncMongoClient, game_id: str, sta
 
 
 async def process_timeouts(redis: Redis, mongo: AsyncMongoClient):
-    """
-    Distributed worker function: 
-      - Finds games that have expired scores in the ZSET.
-      - Atomically removes them to 'claim' the processing.
-      - Finalizes those games.
+    """Distributed worker function that finds games that have timed out and finalizes them.
+    
+    Args:
+        redis (Redis): The Redis client.
+        mongo (AsyncMongoClient): The MongoDB client.
+
+    Returns:
+        None: This function does not return anything.
+        
     """
     now = datetime.now(UTC).timestamp()
     expired_games = await redis.zrangebyscore(GAME_TIMEOUTS_KEY, 0, now, start=0, num=50)
@@ -192,6 +258,19 @@ async def process_timeouts(redis: Redis, mongo: AsyncMongoClient):
 
 
 async def handle_move(redis: Redis, mongo: AsyncMongoClient, game_id: str, user_id: str, data: dict):
+    """Handles a player's move request.
+    
+    Args:
+        redis (Redis): The Redis client.
+        mongo (AsyncMongoClient): The MongoDB client.
+        game_id (str): The unique identifier of the game.
+        user_id (str): The ID of the player making the move.
+        data (dict): The move data (including UCI).
+
+    Returns:
+        dict: A dictionary indicating the status of the move processing.
+        
+    """
     move_timestamp = datetime.now(UTC).timestamp()
     game_key = f"game_state_{game_id}"
     moves_key = f"game_moves_{game_id}"
@@ -286,6 +365,19 @@ async def handle_move(redis: Redis, mongo: AsyncMongoClient, game_id: str, user_
 
 
 async def handle_resign(redis: Redis, mongo: AsyncMongoClient, game_id: str, user_id: str, data: dict):
+    """Handles a player's resignation.
+    
+    Args:
+        redis (Redis): The Redis client.
+        mongo (AsyncMongoClient): The MongoDB client.
+        game_id (str): The unique identifier of the game.
+        user_id (str): The ID of the player resigning.
+        data (dict): The resignation data.
+
+    Returns:
+        dict: A dictionary indicating the status of the resignation processing.
+        
+    """
     state = await redis.hgetall(f"game_state_{game_id}")
     if not state:
         return {"status": "error", "message": "Game not found"}
@@ -296,6 +388,19 @@ async def handle_resign(redis: Redis, mongo: AsyncMongoClient, game_id: str, use
 
 
 async def handle_draw_offer(redis: Redis, mongo: AsyncMongoClient, game_id: str, user_id: str, data: dict):
+    """Handles a draw offer from a player.
+    
+    Args:
+        redis (Redis): The Redis client.
+        mongo (AsyncMongoClient): The MongoDB client.
+        game_id (str): The unique identifier of the game.
+        user_id (str): The ID of the player offering a draw.
+        data (dict): The draw offer data.
+
+    Returns:
+        dict: A dictionary indicating the status of the draw offer processing.
+        
+    """
     await redis.publish(f"game:{game_id}", json.dumps({
         "event": "draw_offer",
         "offered_by": user_id
@@ -304,6 +409,19 @@ async def handle_draw_offer(redis: Redis, mongo: AsyncMongoClient, game_id: str,
 
 
 async def handle_draw_accept(redis: Redis, mongo: AsyncMongoClient, game_id: str, user_id: str, data: dict):
+    """Handles a draw acceptance from a player.
+    
+    Args:
+        redis (Redis): The Redis client.
+        mongo (AsyncMongoClient): The MongoDB client.
+        game_id (str): The unique identifier of the game.
+        user_id (str): The ID of the player accepting the draw.
+        data (dict): The draw acceptance data.
+
+    Returns:
+        dict: A dictionary indicating the status of the draw acceptance processing.
+        
+    """
     game_key = f"game_state_{game_id}"
     state = await redis.hgetall(game_key)
     if not state:
@@ -314,6 +432,19 @@ async def handle_draw_accept(redis: Redis, mongo: AsyncMongoClient, game_id: str
 
 
 async def handle_draw_decline(redis: Redis, mongo: AsyncMongoClient, game_id: str, user_id: str, data: dict):
+    """Handles a draw decline from a player.
+    
+    Args:
+        redis (Redis): The Redis client.
+        mongo (AsyncMongoClient): The MongoDB client.
+        game_id (str): The unique identifier of the game.
+        user_id (str): The ID of the player declining the draw.
+        data (dict): The draw decline data.
+
+    Returns:
+        dict: A dictionary indicating the status of the draw decline processing.
+        
+    """
     await redis.publish(f"game:{game_id}", json.dumps({
         "event": "draw_declined",
         "declined_by": user_id

@@ -23,20 +23,61 @@ class UserManager(UUIDIDMixin, BaseUserManager[User, uuid.UUID]):
     verification_token_secret = JWT_SECRET
 
     async def on_after_register(self, user: User, request: Optional[Request] = None):
+        """Logic to execute after a user registers.
+    
+        Args:
+            user (User): The user who registered.
+            request (Optional[Request]): The request object.
+
+        Returns:
+            None: No return value.
+            
+        """
         print(f"User {user.id} has registered.")
 
     async def on_after_forgot_password(
         self, user: User, token: str, request: Optional[Request] = None
     ):
+        """Logic to execute after a user requests a password reset.
+    
+        Args:
+            user (User): The user who requested the reset.
+            token (str): The reset token.
+            request (Optional[Request]): The request object.
+
+        Returns:
+            None: No return value.
+            
+        """
         print(f"User {user.id} has forgot their password. Reset token: {token}")
 
     async def on_after_request_verify(
         self, user: User, token: str, request: Optional[Request] = None
     ):
+        """Logic to execute after a user requests verification.
+    
+        Args:
+            user (User): The user to verify.
+            token (str): The verification token.
+            request (Optional[Request]): The request object.
+
+        Returns:
+            None: No return value.
+            
+        """
         print(f"Verification requested for user {user.id}. Verification token: {token}")
 
 
 async def get_user_manager(user_db: SQLAlchemyUserDatabase = Depends(get_user_db)):
+    """Dependency to get the user manager instance.
+    
+    Args:
+        user_db (SQLAlchemyUserDatabase): The user database instance.
+
+    Returns:
+        AsyncGenerator: The user manager generator.
+        
+    """
     yield UserManager(user_db)
 
 
@@ -44,6 +85,12 @@ bearer_transport = BearerTransport(tokenUrl="auth/login")
 
 
 def get_jwt_strategy() -> JWTStrategy:
+    """Creates a JWT strategy for authentication.
+    
+    Returns:
+        JWTStrategy: The configured JWT strategy.
+        
+    """
     return JWTStrategy(secret=JWT_SECRET, lifetime_seconds=3600)
 
 
